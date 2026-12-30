@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 import { COLOR_FAMILIES, type ColorFamily } from "./color";
-import { supabase } from "./supabase";
 import { fetchProductDetails, searchProducts, type ProductDetails, type SearchFilters } from "./search";
+import { getCatalogue, type Catalogue } from "./catalogue";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 30_000, maxRetries: 1 });
 const MODEL = process.env.ASSISTANT_MODEL ?? "gpt-6-luna";
@@ -45,33 +45,6 @@ export type AssistantEvent =
 export interface AssistantOptions {
   onEvent?: ((event: AssistantEvent) => void) | undefined;
   signal?: AbortSignal | undefined;
-}
-
-// ---------- Catalogue: the real league and team slugs, so the model can only pick values that exist ----------
-
-interface Catalogue {
-  leagues: { slug: string; name: string; sport: string }[];
-  teams: { slug: string; name: string; leagueSlug: string }[];
-}
-
-let catalogueCache: { at: number; value: Catalogue } | null = null;
-
-async function getCatalogue(): Promise<Catalogue> {
-  if (catalogueCache && Date.now() - catalogueCache.at < 10 * 60 * 1000) return catalogueCache.value;
-
-  const [leagues, teams] = await Promise.all([
-    supabase.from("leagues").select("slug, name, sport").order("name"),
-    supabase.from("teams").select("slug, name, leagues!inner(slug)").order("name"),
-  ]);
-  if (leagues.error) throw leagues.error;
-  if (teams.error) throw teams.error;
-
-  const value: Catalogue = {
-    leagues: (leagues.data ?? []) as Catalogue["leagues"],
-    teams: ((teams.data ?? []) as any[]).map((t) => ({ slug: t.slug, name: t.name, leagueSlug: t.leagues.slug })),
-  };
-  catalogueCache = { at: Date.now(), value };
-  return value;
 }
 
 // ---------- Tool definition and system prompt ----------

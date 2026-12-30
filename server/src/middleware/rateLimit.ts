@@ -18,3 +18,6 @@ export const orderWriteLimiter = limiter(15, 15, "Too many checkout attempts. Pl
 
 // Each verify call asks Paystack about a payment.
 export const paymentLimiter = limiter(15, 40, "Too many payment checks. Please wait a few minutes and try again.");
+
+// Every search_products call makes one OpenAI embedding request.
+export const mcpLimiter = limiter(15, 120, "Too many MCP requests. Please slow down and try again shortly.");

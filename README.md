@@ -113,6 +113,12 @@ Style: 123 / 123 clean. Latency: median 4.9 s, p95 6.6 s, measured from a laptop
 
 Everything is in `server/src/scripts/` (`eval.ts`, `eval-cases.ts`). Results are written to `server/eval-results/`.
 
+## MCP server
+
+The store also exposes an MCP endpoint at `/mcp` (protocol revision 2026-07-28, stateless Streamable HTTP).
+Tools: `search_products` (read-only; the same exact filters the assistant uses).
+Try it locally: `npx @modelcontextprotocol/inspector --server-url http://localhost:4000/mcp --transport http`
+
 ## Known limitations
 
 **Payments and stock**
