@@ -10,8 +10,10 @@ import { ordersRouter } from "./routes/orders";
 import { paymentsRouter } from "./routes/payments";
 import { webhooksRouter } from "./routes/webhooks";
 import { assistantRouter } from "./routes/assistant";
-import { mcpNodeHandler } from "./mcp/server";
-import { generalLimiter, mcpLimiter, orderWriteLimiter, paymentLimiter } from "./middleware/rateLimit";
+import { requireBearerAuth } from "@modelcontextprotocol/express";
+import { adminTokenVerifier, SCOPE_ADMIN } from "./mcp/auth";
+import { adminMcpHandler, publicMcpHandler } from "./mcp/server";
+import { generalLimiter, mcpAdminLimiter, mcpLimiter, orderWriteLimiter, paymentLimiter } from "./middleware/rateLimit";
 
 const app = express();
 // Render sits behind a proxy. Without this, every visitor looks like the same IP and shares one rate limit.
@@ -38,8 +40,11 @@ app.use("/me", meRouter);
 app.use("/orders", ordersRouter);
 app.use("/payments", paymentsRouter);
 app.use("/assistant", assistantRouter);
-app.all("/mcp", mcpLimiter, (req, res) => void mcpNodeHandler(req, res, req.body));
 
+const adminGate = requireBearerAuth({ verifier: adminTokenVerifier, requiredScopes: [SCOPE_ADMIN] });
+
+app.all("/mcp", mcpLimiter, (req, res) => void publicMcpHandler(req, res, req.body));
+app.all("/mcp-admin", mcpAdminLimiter, adminGate, (req, res) => void adminMcpHandler(req, res, req.body));
 // Order matters: these two must come after every route.
 app.use(notFound);
 app.use(errorHandler);

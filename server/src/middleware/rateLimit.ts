@@ -21,3 +21,6 @@ export const paymentLimiter = limiter(15, 40, "Too many payment checks. Please w
 
 // Every search_products call makes one OpenAI embedding request.
 export const mcpLimiter = limiter(15, 120, "Too many MCP requests. Please slow down and try again shortly.");
+
+// Admin endpoint: far fewer legitimate callers, and every call touches personal data.
+export const mcpAdminLimiter = limiter(15, 60, "Too many admin requests. Please slow down.");
