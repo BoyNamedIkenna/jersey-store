@@ -14,6 +14,7 @@ import { requireBearerAuth } from "@modelcontextprotocol/express";
 import { adminTokenVerifier, SCOPE_ADMIN } from "./mcp/auth";
 import { adminMcpHandler, publicMcpHandler } from "./mcp/server";
 import { generalLimiter, mcpAdminLimiter, mcpLimiter, orderWriteLimiter, paymentLimiter } from "./middleware/rateLimit";
+import { adminResourceMetadataUrl, oauthMetadataMiddleware } from "./mcp/oauthMetadata";
 
 const app = express();
 // Render sits behind a proxy. Without this, every visitor looks like the same IP and shares one rate limit.
@@ -28,6 +29,7 @@ app.get("/health", (_req, res) => {
 });
 
 app.use(generalLimiter); // applies to everything registered below
+app.use(oauthMetadataMiddleware);
 
 app.post("/orders", orderWriteLimiter);
 app.post("/orders/:reference/pay", orderWriteLimiter);
@@ -41,7 +43,11 @@ app.use("/orders", ordersRouter);
 app.use("/payments", paymentsRouter);
 app.use("/assistant", assistantRouter);
 
-const adminGate = requireBearerAuth({ verifier: adminTokenVerifier, requiredScopes: [SCOPE_ADMIN] });
+const adminGate = requireBearerAuth({
+  verifier: adminTokenVerifier,
+  requiredScopes: [SCOPE_ADMIN],
+  resourceMetadataUrl: adminResourceMetadataUrl,
+});
 
 app.all("/mcp", mcpLimiter, (req, res) => void publicMcpHandler(req, res, req.body));
 app.all("/mcp-admin", mcpAdminLimiter, adminGate, (req, res) => void adminMcpHandler(req, res, req.body));

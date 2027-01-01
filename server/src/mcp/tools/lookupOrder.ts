@@ -113,12 +113,13 @@ export function registerLookupOrder(server: McpServer) {
         },
       }));
 
-      // Audit trail: who, which tool, how many results. Deliberately no emails or references in the log.
+      const auth = ctx.http?.authInfo;
       console.log(
         JSON.stringify({
           event: "mcp_admin_tool",
           tool: "lookup_order",
-          admin: ctx.http?.authInfo?.clientId ?? "unknown",
+          admin: auth?.extra?.userId ?? "unknown",
+          oauthClient: auth?.clientId ?? "unknown",
           lookedUpBy: args.reference ? "reference" : "email",
           includeShipping: args.includeShipping === true,
           results: orders.length,
