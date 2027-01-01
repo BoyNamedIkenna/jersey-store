@@ -11,7 +11,7 @@ import { paymentsRouter } from "./routes/payments";
 import { webhooksRouter } from "./routes/webhooks";
 import { assistantRouter } from "./routes/assistant";
 import { requireBearerAuth } from "@modelcontextprotocol/express";
-import { adminTokenVerifier, SCOPE_ADMIN } from "./mcp/auth";
+import { adminTokenVerifier, requireAdmin } from "./mcp/auth";
 import { adminMcpHandler, publicMcpHandler } from "./mcp/server";
 import { generalLimiter, mcpAdminLimiter, mcpLimiter, orderWriteLimiter, paymentLimiter } from "./middleware/rateLimit";
 import { adminResourceMetadataUrl, oauthMetadataMiddleware } from "./mcp/oauthMetadata";
@@ -45,12 +45,12 @@ app.use("/assistant", assistantRouter);
 
 const adminGate = requireBearerAuth({
   verifier: adminTokenVerifier,
-  requiredScopes: [SCOPE_ADMIN],
-  resourceMetadataUrl: adminResourceMetadataUrl,
+  resourceMetadataUrl: adminResourceMetadataUrl, // no requiredScopes: requireAdmin does the admin check
 });
 
+
 app.all("/mcp", mcpLimiter, (req, res) => void publicMcpHandler(req, res, req.body));
-app.all("/mcp-admin", mcpAdminLimiter, adminGate, (req, res) => void adminMcpHandler(req, res, req.body));
+app.all("/mcp-admin", mcpAdminLimiter, adminGate, requireAdmin, (req, res) => void adminMcpHandler(req, res, req.body));
 // Order matters: these two must come after every route.
 app.use(notFound);
 app.use(errorHandler);

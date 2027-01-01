@@ -1,6 +1,7 @@
 import type { OAuthTokenVerifier } from "@modelcontextprotocol/express";
 import { OAuthError, OAuthErrorCode, type AuthInfo } from "@modelcontextprotocol/server";
 import { supabase } from "../lib/supabase";
+import type { Request, RequestHandler } from "express";
 
 export const SCOPE_ADMIN = "mcp:admin"; // may connect to the admin endpoint at all
 export const SCOPE_ORDERS_READ = "orders:read"; // may call tools that read orders
@@ -54,4 +55,13 @@ export const adminTokenVerifier: OAuthTokenVerifier = {
       extra: { userId: claims.sub }, // who the admin is, for the audit log
     };
   },
+};
+
+// Runs AFTER the bearer gate. It answers 403 without naming any scope: a scope in the gate's
+// `requiredScopes` goes into the challenge, clients then ask Supabase for it, and Supabase
+// rejects scope names it does not know.
+export const requireAdmin: RequestHandler = (req, res, next) => {
+  const auth = (req as Request & { auth?: AuthInfo }).auth;
+  if (auth?.scopes.includes(SCOPE_ADMIN)) return next();
+  res.status(403).json({ error: "forbidden", error_description: "This account is not allowed to use the admin tools." });
 };
