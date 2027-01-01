@@ -8,11 +8,12 @@ import AccountPage from "@/pages/AccountPage";
 import AuthPage from "@/pages/AuthPage";
 import CataloguePage from "@/pages/CataloguePage";
 import ProductPage from "@/pages/ProductPage";
+import OAuthConsentPage from "@/pages/OAuthConsentPage";
+import CheckoutPage from "@/pages/CheckoutPage";
+import OrderPage from "@/pages/OrderPage";
 import { useCartCount } from "@/store/cart";
 import { useCartUi } from "@/store/cartUi";
 import { signOut, useAuth } from "@/store/auth";
-import CheckoutPage from "@/pages/CheckoutPage";
-import OrderPage from "@/pages/OrderPage";
 import { PendingOrderBanner } from "@/components/PendingOrderBanner";
 import { AssistantChat } from "@/components/AssistantChat";
 
@@ -76,6 +77,7 @@ export default function App() {
         <Route path="/login" element={<AuthPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/order/:reference" element={<OrderPage />} />
+        <Route path="/oauth/consent" element={<OAuthConsentPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/account" element={<AccountPage />} />
         </Route>
